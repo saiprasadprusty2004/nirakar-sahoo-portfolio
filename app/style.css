@@ -398,6 +398,7 @@ summary {
   list-style: none;
   padding: 32px 55px 32px 0;
   cursor: pointer;
+  touch-action: manipulation;
   position: relative;
 }
 summary::-webkit-details-marker {
@@ -460,20 +461,38 @@ details[open] .expand {
 .responsibilities li::marker {
   color: var(--accent);
 }
-@supports (interpolate-size: allow-keywords) {
-  details::details-content {
-    interpolate-size: allow-keywords;
-    height: 0;
-    opacity: 0;
-    overflow: clip;
-    transition:
-      height 0.36s cubic-bezier(0.2, 0.72, 0.27, 1),
-      opacity 0.3s,
-      content-visibility 0.36s allow-discrete;
+@media (min-width: 881px) and (hover: hover) and (pointer: fine) {
+  @supports (interpolate-size: allow-keywords) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      opacity: 0;
+      overflow: clip;
+      transition:
+        height 0.36s cubic-bezier(0.2, 0.72, 0.27, 1),
+        opacity 0.3s,
+        content-visibility 0.36s allow-discrete;
+    }
+    details[open]::details-content {
+      height: auto;
+      opacity: 1;
+    }
   }
-  details[open]::details-content {
-    height: auto;
-    opacity: 1;
+}
+/* On phones, let the panel settle once so the scroll-driven sky and
+   navigation don't have to remeasure the page throughout the reveal. */
+@media (max-width: 880px), (hover: none), (pointer: coarse) {
+  .expand {
+    transition: transform 0.18s var(--flight);
+  }
+  details[open] .responsibilities {
+    animation: reveal-role 0.16s var(--flight);
+  }
+}
+@keyframes reveal-role {
+  from {
+    opacity: 0.5;
+    transform: translateY(-4px);
   }
 }
 .skills {

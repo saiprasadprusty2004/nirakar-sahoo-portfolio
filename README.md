@@ -28,6 +28,7 @@ The checks use Playwright Core with an installed copy of Chrome. Set `PORTFOLIO_
 ```powershell
 $env:PORTFOLIO_URL = 'http://127.0.0.1:3000'
 node check.cjs
+node experience-check.cjs
 node arrival-check.cjs
 node contrast-check.cjs
 node sky-check.cjs
@@ -40,6 +41,8 @@ node scroll-check.cjs
 `check.cjs` checks layout, themes, navigation, contact links, download response, key selection and dial interaction. `sky-check.cjs` checks section tracking and navigation highlight alignment across themes. Both save screenshots under `test-results/`. `motion.cjs` samples browser frame intervals during six keypresses, checks that the device stops drawing at rest, and exercises reduced motion and the no-WebGL fallback. Browser timings depend on the test machine and renderer.
 
 Use the production build for timing checks. `performance.cjs` measures cold loads and frame intervals for both desktop and a simulated 3× pixel density phone with four logical cores and a 4× CPU slowdown. It verifies both workers are active and records console resolution during interaction and scrolling. This measures frame callbacks, not physical screen refreshes. `motion.cjs` and `scroll-check.cjs` exercise the direct WebGL fallback so they can inspect the contexts and draw calls. Run these checks one at a time to avoid competing for GPU time.
+
+`experience-check.cjs` taps the Experience controls in both themes on a simulated phone with a 4× CPU slowdown. It checks how often the panel resizes per tap and whether the button stays in place.
 
 `arrival-check.cjs` checks the reveal, repeat visits, deep links, skip behaviour and reduced motion. `contrast-check.cjs` samples the rendered sky and panels under the name, headings and experience section at desktop, tablet and mobile widths.
 
