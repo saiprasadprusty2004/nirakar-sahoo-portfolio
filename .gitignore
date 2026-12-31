@@ -3,7 +3,7 @@ node_modules/
 out/
 *.tsbuildinfo
 .env*
-.vercel/
+.vercel
 test-results/
 *.log
 *.pem
