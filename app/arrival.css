@@ -60,12 +60,33 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: var(--silk-ground) url("/sky/silk-wide.webp") center/100% 100%;
+    --poster: url("/sky/silk-wide.webp");
+    /* Keep the folds visible even on the first paint over a slow connection. */
+    background:
+      var(--poster) center / 100% 100% no-repeat,
+      linear-gradient(
+        98deg,
+        #101319,
+        #363c46 12%,
+        #0c0f14 19%,
+        #282c36 32%,
+        #0c0e14 43%,
+        transparent 50%
+      ),
+      linear-gradient(
+        82deg,
+        #090b10 50%,
+        #343a44 61%,
+        #0d1016 70%,
+        #292e37 83%,
+        #0e1117 94%
+      ),
+      var(--silk-ground);
     transition: opacity 0.15s ease-out;
   }
   @media (orientation: portrait) {
     [data-silk="graphite"][data-arrival] .arrival::before {
-      background-image: url("/sky/silk-portrait.webp");
+      --poster: url("/sky/silk-portrait.webp");
     }
   }
   [data-silk="graphite"][data-fabric] .arrival::before {

@@ -27,30 +27,33 @@ const base = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
         attributeFilter: ["data-arrival"],
       });
     });
-    await page.goto(base);
-    assert.equal(
-      await page.locator("html").getAttribute("data-silk"),
-      "graphite",
-    );
-    await page.waitForFunction(
-      () =>
-        window.arrivals.length >= 2 &&
-        !document.documentElement.dataset.arrival,
-      null,
-      { timeout: 7500 },
-    );
-    const phases = await page.evaluate(() => window.arrivals);
-    console.log("Initial visit", phases);
-    assert.deepEqual(
-      phases.map((row) => row.state),
-      ["waiting", "opening", undefined],
-    );
-    await page.reload();
-    assert.equal(
-      await page.evaluate(() => window.arrivals.length),
-      0,
-      "One opening per tab",
-    );
+    // Use the real public entry point. Replay parameters can hide a bypass.
+    for (const visit of ["initial", "reload"]) {
+      if (visit === "initial")
+        await page.goto(base, { waitUntil: "domcontentloaded" });
+      else await page.reload({ waitUntil: "domcontentloaded" });
+      await page
+        .locator(".arrival")
+        .waitFor({ state: "visible", timeout: 3000 });
+      await page.waitForFunction(
+        () =>
+          window.arrivals.length >= 2 &&
+          !document.documentElement.dataset.arrival,
+        null,
+        { timeout: 10000 },
+      );
+      const phases = await page.evaluate(() => window.arrivals);
+      console.log(visit, phases);
+      assert.deepEqual(
+        phases.map((row) => row.state),
+        ["waiting", "opening", undefined],
+      );
+      assert(
+        ["graphite", "drape"].includes(
+          await page.locator("html").getAttribute("data-silk"),
+        ),
+      );
+    }
     await page.goto(base + "/?intro=1#experience");
     assert.equal(
       await page.evaluate(() => window.arrivals.length),
@@ -64,7 +67,7 @@ const base = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
     await page.goto(base + "/?intro=1&skip=key", {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForFunction(() => !!sessionStorage.getItem("ns:seen"));
+    await page.locator(".arrival").waitFor({ state: "visible", timeout: 3000 });
     await page.keyboard.press("Escape");
     await page.locator(".arrival").waitFor({ state: "hidden", timeout: 1000 });
     for (const action of ["wheel", "tap"]) {

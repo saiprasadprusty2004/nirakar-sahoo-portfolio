@@ -12,18 +12,21 @@ const appearance = `
   try {
     if (localStorage.getItem("ns:theme") === "dark") page.dataset.theme = "dark";
   } catch {}
-  if (location.hash && location.hash !== "#overview") return;
+  if (["#experience","#expertise","#credentials","#contact"].includes(location.hash)) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const intro = new URLSearchParams(location.search).get("intro");
-  try {
-    if (sessionStorage.getItem("ns:seen") && !["1","black","ivory","live","film"].includes(intro)) return;
-    sessionStorage.setItem("ns:seen", "1");
-  } catch {}
   const graphite = intro !== "ivory";
-  if (graphite) page.dataset.silk = "graphite";
+  const portrait = matchMedia("(orientation: portrait)").matches;
+  if (graphite) {
+    page.dataset.silk = "graphite";
+    const poster = new Image();
+    poster.fetchPriority = "high";
+    poster.src = "/sky/silk-" + (portrait ? "portrait" : "wide") + ".webp";
+  }
   page.dataset.arrival = "waiting";
 
-  // Boot the independent curtain before React starts. The scene runs once.
+  // Every homepage load gets a curtain. A background tab should still
+  // have its full opening ahead of it when the visitor first sees it.
   const events = new AbortController();
   let worker, timer, film, attached = false;
   const stopMedia = () => {
@@ -63,14 +66,12 @@ const appearance = `
     timer = setTimeout(done, 3100);
   };
 
-  if (!graphite) return fallback();
   const canRender = window.Worker && window.WebGL2RenderingContext &&
       HTMLCanvasElement.prototype.transferControlToOffscreen;
   const modest = (navigator.hardwareConcurrency || 8) <= 4 ||
     (navigator.deviceMemory || 8) <= 4 || matchMedia("(pointer: coarse)").matches;
   // When the existing 60 fps mesh render covers the full pixel buffer,
   // start it immediately instead of compiling another WebGL context first.
-  const portrait = innerWidth < innerHeight;
   const scale = Math.min(devicePixelRatio, Math.sqrt(2560000/(innerWidth*innerHeight)));
   const width = Math.round(innerWidth*scale), height = Math.round(innerHeight*scale);
   const fullSize = portrait ? width <= 900 && height <= 1600 : width <= 1600 && height <= 1000;
@@ -90,6 +91,8 @@ const appearance = `
     const options = {signal:events.signal, once:true};
     film.addEventListener("playing", () => {
       if (!film) return;
+      clearTimeout(timer);
+      timer = setTimeout(done, 3700);
       page.dataset.fabric = "film";
     }, options);
     film.addEventListener("timeupdate", () => {
@@ -97,7 +100,8 @@ const appearance = `
     }, {signal:events.signal});
     film.addEventListener("ended", done, options);
     film.addEventListener("error", fallback, options);
-    timer = setTimeout(done, 4400);
+    // Slow media should reveal the page with the CSS folds, never a cut.
+    timer = setTimeout(fallback, 2700);
     film.play().catch(() => {if (film) fallback()});
   }
   function start() {
@@ -113,24 +117,31 @@ const appearance = `
       timer = setTimeout(playRender, intro === "live" ? 4300 : 1300);
     } catch { playRender(); }
   }
-  if (canRender && !(useFilm && navigator.vendor !== "Apple Computer, Inc.")) {
-    try {
-      worker = new Worker("/silk.js");
-      worker.onerror = () => {if(attached) playRender(); else worker = null;};
-      worker.onmessage = ({data}) => {
-        if (events.signal.aborted || !worker) return;
-        if (data === "ready") {
-          clearTimeout(timer);
-          page.dataset.fabric = "live";
-          timer = setTimeout(done, 4000);
-        } else if (data === "open") reveal();
-        else if (data === "done") done();
-        else playRender();
-      };
-    } catch {}
+  function begin() {
+    if (document.hidden || events.signal.aborted) return;
+    document.removeEventListener("visibilitychange", begin);
+    if (!graphite) return fallback();
+    if (canRender && !(useFilm && navigator.vendor !== "Apple Computer, Inc.")) {
+      try {
+        worker = new Worker("/silk.js");
+        worker.onerror = () => {if(attached) playRender(); else worker = null;};
+        worker.onmessage = ({data}) => {
+          if (events.signal.aborted || !worker) return;
+          if (data === "ready") {
+            clearTimeout(timer);
+            page.dataset.fabric = "live";
+            timer = setTimeout(done, 4000);
+          } else if (data === "open") reveal();
+          else if (data === "done") done();
+          else playRender();
+        };
+      } catch {}
+    }
+    requestAnimationFrame(start);
+    timer = setTimeout(done, 5000);
   }
-  requestAnimationFrame(start);
-  timer = setTimeout(done, 5000);
+  if (document.hidden) document.addEventListener("visibilitychange", begin, {signal:events.signal});
+  else begin();
 })();
 `;
 
