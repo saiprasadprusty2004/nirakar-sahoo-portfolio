@@ -23,6 +23,7 @@
   :is([data-silk="graphite"], [data-silk="drape"]) .arrival {
     color: #f5eee6;
     --silk-ground: #11151b;
+    --poster: url("/sky/silk-wide.webp");
     --left-back: url("/sky/silk-graphite-0.webp");
     --left-middle: url("/sky/silk-graphite-1.webp");
     --left-front: url("/sky/silk-graphite-2.webp");
@@ -60,7 +61,6 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    --poster: url("/sky/silk-wide.webp");
     /* Keep the folds visible even on the first paint over a slow connection. */
     background:
       var(--poster) center / 100% 100% no-repeat,
@@ -85,14 +85,44 @@
     transition: opacity 0.15s ease-out;
   }
   @media (orientation: portrait) {
-    [data-silk="graphite"][data-arrival] .arrival::before {
+    :is([data-silk="graphite"], [data-silk="drape"]) .arrival {
       --poster: url("/sky/silk-portrait.webp");
+    }
+  }
+  /* Split the already visible poster at the seam. If a video is late or
+     blocked, each half can open even before the extra pleat images load. */
+  [data-silk="drape"] .wing::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      var(--poster) left center / 200% 100% no-repeat,
+      linear-gradient(
+        98deg,
+        #101319,
+        #363c46 24%,
+        #0c0f14 38%,
+        #282c36 64%,
+        #090b10
+      );
+  }
+  [data-silk="drape"] .wing + .wing::before {
+    background-position: right center;
+    scale: -1 1;
+  }
+  [data-silk="drape"][data-arrival="opening"] .wing::before {
+    animation: part-poster 1.12s var(--lag) cubic-bezier(0.58, 0.04, 0.28, 1)
+      both;
+  }
+  @keyframes part-poster {
+    to {
+      translate: -102% 0;
     }
   }
   [data-silk="graphite"][data-fabric] .arrival::before {
     opacity: 0;
   }
-  [data-silk="graphite"] :is(.intro > *, .board) {
+  :is([data-silk="graphite"], [data-silk="drape"]) :is(.intro > *, .board) {
     animation: none;
   }
   #silk-canvas,

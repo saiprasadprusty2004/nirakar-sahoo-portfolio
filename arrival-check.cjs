@@ -80,6 +80,22 @@ const base = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
         .locator(".arrival")
         .waitFor({ state: "hidden", timeout: 1400 });
     }
+    // A mobile visitor on a slow connection must see the curtain even
+    // when the video and all six supplementary textures are unavailable.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const media = /\/sky\/silk-(portrait\.webm|graphite-\d\.webp)$/;
+    await page.route(media, (route) => route.abort());
+    await page.goto(base + "/?intro=film", { waitUntil: "domcontentloaded" });
+    await page.locator("html[data-silk=drape]").waitFor({ state: "attached" });
+    const halves = await page
+      .locator(".wing")
+      .evaluateAll((wings) =>
+        wings.map((wing) => getComputedStyle(wing, "::before").backgroundImage),
+      );
+    assert.equal(halves.length, 2);
+    assert(halves.every((layer) => layer.includes("silk-portrait.webp")));
+    await page.locator(".arrival").waitFor({ state: "hidden", timeout: 6000 });
+    await page.unroute(media);
     await page.goto(base + "/?intro=ivory#overview");
     await page.locator(".arrival").waitFor({ state: "hidden", timeout: 6500 });
     assert.equal(await page.locator("html").getAttribute("data-silk"), null);
