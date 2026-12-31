@@ -8,7 +8,7 @@ let frame = 0,
 const interval = 1000 / 144;
 function draw(now: number) {
   frame = 0;
-  if (document.hidden) return;
+  if (typeof document !== "undefined" && document.hidden) return;
   if (now >= due - 0.6) {
     const dt = previous ? Math.min(0.05, (now - previous) / 1000) : 0;
     due = (previous && now - due < interval ? due : now) + interval;
@@ -19,13 +19,18 @@ function draw(now: number) {
 }
 function resume() {
   previous = due = 0;
-  if (!document.hidden && active.size && !frame)
+  if (
+    (typeof document === "undefined" || !document.hidden) &&
+    active.size &&
+    !frame
+  )
     frame = requestAnimationFrame(draw);
 }
 export function onFrame(fn: Tick) {
   active.add(fn);
   if (active.size === 1) {
-    document.addEventListener("visibilitychange", resume);
+    if (typeof document !== "undefined")
+      document.addEventListener("visibilitychange", resume);
     resume();
   }
   return () => {
@@ -33,7 +38,8 @@ export function onFrame(fn: Tick) {
     if (!active.size) {
       cancelAnimationFrame(frame);
       frame = 0;
-      document.removeEventListener("visibilitychange", resume);
+      if (typeof document !== "undefined")
+        document.removeEventListener("visibilitychange", resume);
     }
   };
 }

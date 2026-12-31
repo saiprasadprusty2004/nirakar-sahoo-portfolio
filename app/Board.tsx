@@ -3,12 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FiMousePointer } from "react-icons/fi";
 import { metrics } from "./data";
 import { isTypingTarget } from "./input";
-import type { keyboard } from "./scene";
+import { stage } from "./stage";
 import "./board.css";
 
 export default function Board() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const machine = useRef<ReturnType<typeof keyboard> | null>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const machine = useRef<ReturnType<typeof stage> | null>(null);
   const selected = useRef(0);
   const [index, setIndex] = useState(0);
   const [live, setLive] = useState(false);
@@ -28,26 +28,8 @@ export default function Board() {
   }, []);
 
   useEffect(() => {
-    const node = canvas.current!;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let disposed = false;
-    function fallback() {
-      machine.current?.dispose();
-      machine.current = null;
-      setLive(false);
-    }
-    async function setup() {
-      if (motion.matches || !window.WebGL2RenderingContext) return fallback();
-      try {
-        const { keyboard, loadTypeface } = await import("./scene");
-        await loadTypeface();
-        if (disposed || motion.matches || machine.current) return;
-        machine.current = keyboard(node, selected.current);
-        setLive(true);
-      } catch {
-        fallback();
-      }
-    }
+    const node = host.current!;
+    machine.current = stage(node, "board", setLive, selected.current);
     const key = (e: KeyboardEvent) => {
       if (
         e.repeat ||
@@ -62,14 +44,8 @@ export default function Board() {
       const bounds = node.parentElement!.getBoundingClientRect();
       if (bounds.bottom > 130 && bounds.top < innerHeight - 90) choose(i, i);
     };
-    setup();
-    motion.addEventListener("change", setup);
-    node.addEventListener("webglcontextlost", fallback);
     window.addEventListener("keydown", key);
     return () => {
-      disposed = true;
-      motion.removeEventListener("change", setup);
-      node.removeEventListener("webglcontextlost", fallback);
       window.removeEventListener("keydown", key);
       machine.current?.dispose();
       machine.current = null;
@@ -112,7 +88,7 @@ export default function Board() {
               style={{ backgroundImage: "url(/console/" + index + ".webp)" }}
             />
           )}
-          <canvas ref={canvas} data-live={live} aria-hidden="true" />
+          <div ref={host} className="model" aria-hidden="true" />
           {[...metrics.map((m) => m.label), "Next metric"].map((name, i) => (
             <button
               key={name}

@@ -1,11 +1,15 @@
 import { metrics } from "./data";
 
-export type Surface = CanvasRenderingContext2D;
+export type Surface =
+  CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const ink = "#181c22";
 
 // Coordinates on the faceplate are in the same units as the 3D case.
 export function surface(w: number, h: number, resolution = 3) {
-  const canvas = document.createElement("canvas");
+  const canvas =
+    typeof document === "undefined"
+      ? new OffscreenCanvas(w * resolution, h * resolution)
+      : document.createElement("canvas");
   canvas.width = w * resolution;
   canvas.height = h * resolution;
   const c = canvas.getContext("2d")!;
@@ -34,7 +38,7 @@ function stroke(c: Surface, d: string, color: string, width = 1) {
 }
 // One tiny repeatable grain tile avoids reading the entire panel and each
 // key back from the GPU and looping over millions of pixels during startup.
-let grainTile: HTMLCanvasElement | undefined;
+let grainTile: HTMLCanvasElement | OffscreenCanvas | undefined;
 function grain(c: Surface, amplitude: number) {
   if (!grainTile) {
     const tile = surface(127, 127, 1);
@@ -235,6 +239,19 @@ export function connectors() {
 // Resolve it before drawing, as WebGL textures don't repaint when fonts load.
 let family = "Arial, sans-serif";
 export async function loadTypeface() {
+  if (typeof document === "undefined") {
+    const url = new URL(
+      "../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
+      import.meta.url,
+    );
+    family = "Geist";
+    const face = new FontFace(family, 'url("' + url.href + '")', {
+      weight: "100 900",
+    });
+    const fonts = (self as unknown as { fonts: FontFaceSet }).fonts;
+    fonts.add(await face.load());
+    return;
+  }
   family = getComputedStyle(document.body).fontFamily;
   await document.fonts.load("300 84px " + family, "1,000+%");
 }

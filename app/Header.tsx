@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { FiMenu, FiX, FiMapPin, FiClock, FiNavigation } from "react-icons/fi";
 import { sections } from "./data";
 import ThemeToggle from "./ThemeToggle";
@@ -58,43 +58,48 @@ export default function Header() {
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     const rail = nav.current!;
-    const active = rail.querySelector<HTMLElement>("[aria-current]")!;
-    const align = () => {
-      if (!active.offsetWidth) return;
-      rail.style.setProperty("--start", active.offsetLeft + "px");
-      rail.style.setProperty("--width", active.offsetWidth + "px");
-    };
-    align();
-    const observer = new ResizeObserver(align);
-    rail.querySelectorAll("a").forEach((link) => observer.observe(link));
-    return () => observer.disconnect();
-  }, [current, open]);
-  useEffect(() => {
+    const links = Array.from(rail.querySelectorAll("a"));
+    let positions: { left: number; width: number }[] = [];
     const elements = sections.map((t) =>
       document.getElementById(t.toLowerCase())!,
     );
     let starts: number[] = [],
       bottom = 0,
       active = -1;
+    function align() {
+      const position = positions[active];
+      if (!position?.width) return;
+      rail.style.setProperty("--start", position.left + "px");
+      rail.style.setProperty("--width", position.width + "px");
+    }
     const scroll = () => {
-      const line = window.scrollY + window.innerHeight * 0.34;
+      const y = window.scrollY;
+      const line = y + window.innerHeight * 0.34;
       let index = starts.length - 1;
       while (index > 0 && starts[index] > line) index--;
-      if (window.scrollY >= bottom) index = sections.length - 1;
+      if (y >= bottom) index = sections.length - 1;
       if (active !== index) {
         active = index;
+        align();
         mark(sections[index]);
       }
     };
     const measure = () => {
+      // Read geometry only when the layout changes, never on a scroll.
+      positions = links.map((link) => ({
+        left: link.offsetLeft,
+        width: link.offsetWidth,
+      }));
       bottom = document.documentElement.scrollHeight - window.innerHeight - 2;
       starts = elements.map(
         (section) => section.getBoundingClientRect().top + window.scrollY,
       );
+      align();
       scroll();
     };
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    links.forEach((link) => observer.observe(link));
     elements.forEach((element) => observer.observe(element));
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", scroll, { passive: true });
@@ -154,7 +159,11 @@ export default function Header() {
           id="site-nav"
           className={open ? "open" : ""}
         >
-          <span className="navGlow" aria-hidden="true" />
+          <span
+            className="navGlow"
+            style={{ "--row": sections.indexOf(current) } as CSSProperties}
+            aria-hidden="true"
+          />
           {sections.map((t) => (
             <a
               key={t}

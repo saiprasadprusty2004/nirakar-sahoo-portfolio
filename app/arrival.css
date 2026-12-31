@@ -1,0 +1,251 @@
+.arrival {
+  display: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-arrival] .arrival {
+    position: fixed;
+    z-index: 90;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: clip;
+    isolation: isolate;
+    color: #412e28;
+    pointer-events: none;
+    --silk-ground: #f2e4d6;
+    --left-back: url("/sky/silk-ivory-0.webp");
+    --left-middle: url("/sky/silk-ivory-1.webp");
+    --left-front: url("/sky/silk-ivory-2.webp");
+    --right-back: url("/sky/silk-ivory-3.webp");
+    --right-middle: url("/sky/silk-ivory-4.webp");
+    --right-front: url("/sky/silk-ivory-5.webp");
+  }
+  :is([data-silk="graphite"], [data-silk="drape"]) .arrival {
+    color: #f5eee6;
+    --silk-ground: #11151b;
+    --left-back: url("/sky/silk-graphite-0.webp");
+    --left-middle: url("/sky/silk-graphite-1.webp");
+    --left-front: url("/sky/silk-graphite-2.webp");
+    --right-back: url("/sky/silk-graphite-3.webp");
+    --right-middle: url("/sky/silk-graphite-4.webp");
+    --right-front: url("/sky/silk-graphite-5.webp");
+  }
+  .wing {
+    position: absolute;
+    inset: 0 50% 0 0;
+    overflow: clip;
+    --back: var(--left-back);
+    --middle: var(--left-middle);
+    --front: var(--left-front);
+    --lag: 0ms;
+  }
+  .wing + .wing {
+    inset-inline: 50% 0;
+    transform: scaleX(-1);
+    --back: var(--right-back);
+    --middle: var(--right-middle);
+    --front: var(--right-front);
+    --lag: 32ms;
+  }
+  [data-arrival="waiting"]:not([data-silk="graphite"]) .arrival {
+    background: var(--silk-ground);
+  }
+  /* Start with the exact first frame of the mesh. The photograph and
+     scene underneath can be painted once, before the free edge lifts. */
+  [data-silk="graphite"] .wing {
+    display: none;
+  }
+  [data-silk="graphite"][data-arrival] .arrival::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--silk-ground) url("/sky/silk-wide.webp") center/100% 100%;
+    transition: opacity 0.15s ease-out;
+  }
+  @media (orientation: portrait) {
+    [data-silk="graphite"][data-arrival] .arrival::before {
+      background-image: url("/sky/silk-portrait.webp");
+    }
+  }
+  [data-silk="graphite"][data-fabric] .arrival::before {
+    opacity: 0;
+  }
+  [data-silk="graphite"] :is(.intro > *, .board) {
+    animation: none;
+  }
+  #silk-canvas,
+  #silk-film {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+  :root:not([data-fabric="live"]) #silk-canvas,
+  #silk-film:not([src]) {
+    display: none;
+  }
+  .silk {
+    position: absolute;
+    inset-block: -6%;
+    width: 64%;
+    transform-origin: 0 0;
+    background-position: center;
+    background-size: 100% 100%;
+    will-change: transform;
+    animation: breathe 2.7s ease-in-out infinite alternate;
+  }
+  .backFold {
+    left: -16%;
+    background-image: var(--back);
+    --sway: 5%;
+    animation-delay: -1.85s;
+  }
+  .middleFold {
+    left: 14%;
+    background-image: var(--middle);
+    --sway: -4%;
+    animation-delay: -0.7s;
+  }
+  .leadingFold {
+    left: 42%;
+    background-image: var(--front);
+    --sway: 3%;
+    animation-delay: -1.25s;
+  }
+  /* Drift and lift are independent of the pull. Each high-resolution pleat
+     gathers at a different rate, with a slight delay at the loose hem. */
+  @keyframes breathe {
+    from {
+      translate: 0 0;
+      scale: 1 1;
+    }
+    to {
+      translate: var(--sway) -1.4%;
+      scale: 1.046 1.025;
+    }
+  }
+  .signature {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    gap: 21px;
+    text-align: center;
+    text-transform: uppercase;
+    font:
+      480 clamp(10px, 0.85vw, 13px) var(--font-geist-sans),
+      sans-serif;
+    letter-spacing: 0.38em;
+    text-indent: 0.38em;
+    animation: signature-in 0.46s var(--flight) both;
+  }
+  .signature svg {
+    width: clamp(76px, 8vw, 114px);
+    height: auto;
+  }
+  [data-arrival="waiting"] :is(.intro > *, .board) {
+    animation-play-state: paused;
+  }
+  [data-arrival="opening"] .wing {
+    /* Use a separate transform so a change of phase never restarts the drift. */
+    animation: part-silk 1.26s linear both;
+  }
+  [data-arrival="opening"] .backFold {
+    animation:
+      breathe 2.7s ease-in-out -1.85s infinite alternate,
+      gather-back 1.02s var(--lag) both;
+  }
+  [data-arrival="opening"] .middleFold {
+    animation:
+      breathe 2.7s ease-in-out -0.7s infinite alternate,
+      gather-middle 1.125s calc(30ms + var(--lag)) both;
+  }
+  [data-arrival="opening"] .leadingFold {
+    animation:
+      breathe 2.7s ease-in-out -1.25s infinite alternate,
+      gather-front 1.16s calc(65ms + var(--lag)) both;
+  }
+  [data-arrival="opening"] .signature {
+    animation: signature-out 0.24s ease-in both;
+  }
+  @keyframes signature-in {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes signature-out {
+    to {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.975);
+    }
+  }
+  @keyframes part-silk {
+    0%,
+    92% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes gather-back {
+    0% {
+      transform: translate3d(0, 0, 0) skewX(0) scaleX(1);
+      animation-timing-function: cubic-bezier(0.5, 0.01, 0.77, 0.42);
+    }
+    48% {
+      transform: translate3d(-20%, 0, 0) skewX(2deg) scaleX(0.7);
+      animation-timing-function: cubic-bezier(0.22, 0.48, 0.39, 1);
+    }
+    100% {
+      transform: translate3d(-80%, 0, 0) skewX(0) scaleX(0.42);
+    }
+  }
+  @keyframes gather-middle {
+    0% {
+      transform: translate3d(0, 0, 0) skewX(0) scaleX(1);
+      animation-timing-function: cubic-bezier(0.48, 0, 0.74, 0.4);
+    }
+    46% {
+      transform: translate3d(-43%, 0, 0) skewX(4deg) scaleX(0.7);
+      animation-timing-function: cubic-bezier(0.22, 0.42, 0.42, 1);
+    }
+    100% {
+      transform: translate3d(-112%, 0, 0) skewX(-0.5deg) scaleX(0.39);
+    }
+  }
+  @keyframes gather-front {
+    0% {
+      transform: translate3d(0, 0, 0) skewX(0) scaleX(1);
+      animation-timing-function: cubic-bezier(0.43, 0.02, 0.78, 0.45);
+    }
+    45% {
+      transform: translate3d(-72%, 0, 0) skewX(5.2deg) scaleX(0.72);
+      animation-timing-function: cubic-bezier(0.24, 0.45, 0.37, 1);
+    }
+    100% {
+      transform: translate3d(-143%, 0, 0) skewX(0) scaleX(0.46);
+    }
+  }
+  @media (max-aspect-ratio: 3/4) {
+    .silk {
+      width: 77%;
+    }
+    .backFold {
+      left: -27%;
+    }
+    .middleFold {
+      left: 4%;
+    }
+    .leadingFold {
+      left: 32%;
+    }
+  }
+}

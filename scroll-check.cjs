@@ -19,7 +19,12 @@ const url = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
         hasTouch: width < 500,
         isMobile: width < 500,
       });
+      // Inspect GL draw calls on the same renderer without a worker.
+      await page.addInitScript(() => {
+        delete HTMLCanvasElement.prototype.transferControlToOffscreen;
+      });
       await page.goto(url);
+      await page.locator(".arrival").waitFor({ state: "hidden" });
       await page.locator("canvas[data-live=true]").waitFor({ timeout: 20000 });
       await page.locator(".landscape[data-ready]").waitFor({ timeout: 20000 });
       await page.waitForTimeout(1300);

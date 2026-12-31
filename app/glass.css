@@ -1,46 +1,86 @@
 :root {
   --paper: #e2ebf3;
-  --ink: #15212f;
-  --body: #2d3b4b;
-  --muted: #3d4b5c;
+  --ink: #000;
+  --body: var(--ink);
+  --muted: var(--ink);
+  --haze: #edf5fb;
+  --card: rgb(255 255 255 / 0.68);
+  --rail: rgb(255 255 255 / 0.45);
+  --popup: #f7fbff;
+  --gold: rgb(255 230 196 / 0.46);
+  --coral: rgb(255 205 177 / 0.4);
+  --rim: #aac3d873;
+  --lens: linear-gradient(156deg, #ffffffec, #ffffff57 52%, #eef9ffa6);
+  --glint: #ffffffb8;
   --line: #2531402b;
   --line-strong: #202f454f;
   --grid: #5968796b;
-  --glass: rgb(251 253 255 / 0.37);
-  --face: rgb(255 253 249 / 0.5);
-  --edge: rgb(255 255 255 / 0.68);
-  --shine: #ffffffc9;
-  --highlight: rgb(255 255 255 / 0.79);
-  --tint: #ffffff5c;
-  --shade: #283c5614;
+  --glass: rgb(255 255 255 / 0.54);
+  --edge: #ffffffb5;
+  --shine: #fffffff5;
+  --highlight: #ffffff80;
+  --tint: #ffffff61;
+  --shade: #283c561a;
   --raised: rgb(255 255 255 / 0.87);
   --recess: #cad9e453;
   --flight: cubic-bezier(0.19, 0.81, 0.26, 1);
   --depth:
-    inset 0 1px 1px var(--shine), inset 0 -1px 3px #3542590b,
-    0 4px 12px #1f385507, 0 14px 40px var(--shade);
+    inset 0 1px 1px var(--shine), inset 0 -1px 2px var(--rim),
+    inset 1px 0 2px var(--edge), inset -1px 0 1px var(--tint),
+    0 2px 4px #1125390c, 0 10px 28px var(--shade);
   --bar: clamp(84px, 10.5svh, 104px);
 }
 :root[data-theme="dark"] {
   --paper: #101c30;
-  --ink: #fff9f4;
-  --body: #f0f4fb;
-  --muted: #d8e0ee;
+  --ink: #fff;
+  --haze: #172137;
+  --card: rgb(57 67 86 / 0.74);
+  --rail: rgb(241 246 255 / 0.09);
+  --popup: #364057;
+  --gold: rgb(255 223 181 / 0.08);
+  --coral: rgb(255 182 149 / 0.12);
+  --rim: #ddeaff26;
+  --lens: linear-gradient(154deg, #ecf6ff44, #e2ebff15 58%, #d6e6ff28);
+  --glint: #ffffff65;
   --line: #f3f6ff2b;
   --line-strong: #ffffff65;
   --grid: #c8ddf343;
-  --glass: rgb(21 32 52 / 0.47);
-  --face: rgb(17 24 43 / 0.56);
-  --edge: #ecefff38;
-  --shine: #ffffff20;
-  --highlight: #ffffff26;
-  --tint: #ffffff16;
-  --shade: #080b161f;
+  --glass: rgb(190 211 240 / 0.13);
+  --edge: #edf6ff59;
+  --shine: #f1f6ff8c;
+  --highlight: #ffffff21;
+  --tint: #ffffff12;
+  --shade: #02061721;
   --raised: #475569be;
   --recess: #0c112446;
 }
 body {
   isolation: isolate;
+}
+/* Titles sit directly on the sky. Keep the lighting independent of the
+   width and scroll position of the letters. */
+.intro,
+.sectionHeading {
+  color: var(--ink);
+}
+.sectionHeading {
+  width: fit-content;
+  position: relative;
+  top: auto;
+  padding-top: 18px;
+}
+.intro h1,
+.intro h2,
+.sectionHeading h2,
+.job,
+.detail h3 {
+  color: var(--ink);
+}
+@media (min-width: 881px) {
+  .detail:not(#contact) .sectionHeading {
+    position: sticky;
+    top: calc(var(--bar) + 62px);
+  }
 }
 .landscape {
   --day: url("/sky/light-overview.webp");
@@ -81,6 +121,15 @@ body {
 .landscape[data-ready] canvas {
   opacity: 1;
 }
+.landscape > span {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(#ebf5ff3d, #fff8f21c 35%, transparent 61%);
+}
+[data-theme="dark"] .landscape > span {
+  background: linear-gradient(#0c172d55, #11162b40 37%, transparent 63%);
+}
 .landscape[data-ready]::before,
 .landscape[data-ready]::after {
   visibility: hidden;
@@ -96,37 +145,95 @@ header::before {
   position: absolute;
   pointer-events: none;
   inset: 0 0 -28px;
-  background: linear-gradient(var(--glass), transparent);
-  mask-image: linear-gradient(black 0% 66%, transparent);
-  backdrop-filter: blur(9px);
+  background: linear-gradient(
+    var(--haze) 0 48%,
+    color-mix(in srgb, var(--haze) 87%, transparent) 61%,
+    transparent
+  );
   z-index: -1;
 }
 .bar {
   height: var(--bar);
+  color: var(--ink);
 }
+/* Paint the highlights once. The moving sky shows through the surface
+   without re-sampling the whole page for every panel on each frame. */
 #site-nav,
 .themeToggle,
 .menu,
 .status,
 .button.outline,
 .hint,
-.reading {
+.reading,
+.roles,
+.skills article,
+.credentials article,
+#contact > :last-child {
   border: 1px solid var(--edge);
+  border-top-color: var(--shine);
+  border-bottom-color: var(--rim);
   background:
-    linear-gradient(125deg, var(--tint), transparent 57%), var(--glass);
+    linear-gradient(
+      116deg,
+      var(--tint),
+      transparent 31%,
+      transparent 70%,
+      var(--tint) 128%
+    ),
+    linear-gradient(172deg, var(--tint), transparent 48%), var(--glass);
   box-shadow: var(--depth);
-  backdrop-filter: blur(10px) saturate(124%);
 }
 #site-nav {
   position: relative;
   border-radius: 999px;
   gap: 3px;
-  padding: 5px;
+  padding: 6px;
+  background-color: var(--rail);
+  box-shadow:
+    var(--depth),
+    inset 0 -4px 9px var(--rim);
+}
+#site-nav::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, var(--gold), var(--coral));
+  opacity: 0;
+}
+@supports (animation-timeline: scroll()) {
+  header::before {
+    animation: clear-horizon linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes clear-horizon {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    2%,
+    98% {
+      opacity: 1;
+    }
+  }
+  #site-nav::before {
+    animation: reflected-sunset linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes reflected-sunset {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 #site-nav a {
   padding-inline: clamp(16px, 1.6vw, 28px);
   border-radius: 999px;
-  font-weight: 530;
+  font-weight: 560;
   letter-spacing: -0.013em;
   line-height: 40px;
   isolation: isolate;
@@ -153,22 +260,40 @@ header::before {
 }
 .navGlow {
   position: absolute;
-  top: 5px;
-  bottom: 5px;
+  top: 6px;
+  bottom: 6px;
   left: 0;
   width: var(--width, 19%);
-  transform: translate3d(var(--start, 5px), 0, 0);
-  background: linear-gradient(155deg, var(--highlight), var(--glass));
+  transform: translate3d(var(--start, 6px), 0, 0);
+  background: var(--lens);
   border: 1px solid var(--edge);
   border-radius: 999px;
   pointer-events: none;
+  overflow: hidden;
   box-shadow:
     inset 0 1px 1px var(--shine),
-    0 2px 7px #2b384314,
-    0 6px 14px #2b385108;
+    inset 0 -2px 4px var(--edge),
+    0 1px 3px #1d344b33,
+    0 5px 12px var(--shade);
   transition:
-    transform 0.52s var(--flight),
-    width 0.44s var(--flight);
+    transform 0.55s cubic-bezier(0.22, 0.84, 0.28, 1.045),
+    width 0.48s var(--flight);
+}
+.navGlow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    109deg,
+    transparent 27%,
+    var(--glint) 48%,
+    transparent 68%
+  );
+  transform: translateX(-110%);
+  transition: transform 0.72s var(--flight);
+}
+#site-nav:is(:hover, :focus-within) .navGlow::after {
+  transform: translateX(110%);
 }
 #site-nav a::after {
   content: "";
@@ -203,15 +328,14 @@ header::before {
 }
 .themeToggle::before {
   inset: 4px 50% 4px 4px;
-  background: var(--raised);
+  background: var(--lens);
+  border: 1px solid var(--edge);
   box-shadow:
     0 2px 5px #26334020,
     inset 0 1px 2px var(--shine);
 }
 .themeToggle svg {
-  transition:
-    transform 0.6s var(--flight),
-    color 0.36s;
+  transition: transform 0.6s var(--flight);
 }
 .themeToggle:hover svg:first-child {
   transform: rotate(60deg);
@@ -227,9 +351,7 @@ header::before {
   border-radius: 999px;
   margin-left: 0;
   margin-bottom: clamp(23px, 3.1svh, 34px);
-  box-shadow:
-    inset 0 1px 1px var(--shine),
-    0 4px 16px #2e3c490a;
+  box-shadow: var(--depth);
 }
 .status i {
   position: relative;
@@ -262,17 +384,20 @@ header::before {
     transform 0.42s var(--flight),
     background-color 0.35s,
     border-color 0.35s,
-    box-shadow 0.42s,
-    color 0.35s;
+    box-shadow 0.42s;
 }
 .button.primary {
-  background: linear-gradient(165deg, #ffffff16, transparent 70%), var(--ink);
-  color: var(--paper);
-  border-color: #ffffff42;
+  background:
+    linear-gradient(165deg, var(--tint), transparent 56%), var(--popup);
+  color: var(--ink);
+  border-color: var(--edge);
   box-shadow:
     0 5px 12px #1d2c4321,
     0 15px 32px #2c3b521c,
     inset 0 1px 1px #fff4;
+}
+.button.primary svg:last-child {
+  color: var(--accent);
 }
 .button svg {
   transition: transform 0.42s var(--flight);
@@ -296,6 +421,9 @@ header::before {
 .worktop::before {
   opacity: 0.52;
 }
+.hero .board {
+  z-index: 2;
+}
 .board figcaption {
   height: 37px;
 }
@@ -307,9 +435,6 @@ header::before {
   padding: 8px 15px;
   color: var(--body);
   font-size: 12px;
-  box-shadow:
-    inset 0 1px 1px var(--shine),
-    0 4px 15px var(--shade);
 }
 .foot {
   position: relative;
@@ -324,8 +449,9 @@ header::before {
   inset: 0 calc(-1 * var(--pad));
   z-index: -1;
   border-top: 1px solid var(--edge);
-  background: color-mix(in srgb, var(--glass) 88%, transparent);
-  backdrop-filter: blur(6px);
+  background:
+    linear-gradient(170deg, var(--tint), transparent 62%), var(--card);
+  box-shadow: inset 0 1px 1px var(--shine);
 }
 .foot .scroll svg {
   animation: down 3s ease-in-out infinite;
@@ -372,29 +498,29 @@ footer.foot .scroll svg {
   border-top: 0;
   grid-template-columns: 34% 66%;
 }
-.sectionHeading {
-  top: calc(var(--bar) + 62px);
-  padding-top: 18px;
-}
 .sectionHeading .serial {
-  color: var(--body);
-}
-.sectionHeading h2 {
-  text-shadow: 0 3px 24px var(--glass);
+  color: var(--ink);
 }
 .roles,
 .skills article,
 .credentials article,
 #contact > :last-child {
   border-radius: 30px;
-  border: 1px solid var(--edge);
-  /* Use a frosted tint on large surfaces so moving the sky doesn't
-     require a viewport-sized blur behind each scrolling card. */
-  background:
-    linear-gradient(136deg, var(--tint), transparent 58%),
-    color-mix(in srgb, var(--face) 72%, var(--paper));
-  box-shadow: var(--depth);
+  background-color: var(--card);
   padding: clamp(30px, 3vw, 48px);
+}
+.expand {
+  background: var(--lens);
+  border-color: var(--edge);
+  box-shadow:
+    inset 0 1px 1px var(--shine),
+    0 3px 9px var(--shade);
+}
+details[open] .expand {
+  background:
+    linear-gradient(165deg, #ffffff30, transparent 60%),
+    color-mix(in srgb, var(--ink) 90%, transparent);
+  border-color: var(--edge);
 }
 .roles details:last-child,
 .credentials .line:last-child {
@@ -421,7 +547,7 @@ footer.foot .scroll svg {
   .skills article:hover,
   .credentials article:hover {
     transform: translateY(-4px);
-    background-color: color-mix(in srgb, var(--face) 70%, var(--highlight));
+    background-color: color-mix(in srgb, var(--card) 85%, var(--haze));
   }
 }
 .credentials article + article {
@@ -440,9 +566,6 @@ footer.foot .scroll svg {
   min-height: calc(100svh - var(--bar) - clamp(70px, 9svh, 98px));
   align-content: center;
   padding-block: clamp(44px, 6vh, 82px);
-}
-#contact .sectionHeading {
-  position: static;
 }
 #contact h3 {
   font-size: clamp(48px, 5.7vw, 90px);
@@ -580,20 +703,22 @@ footer.foot .scroll svg {
     position: absolute;
   }
   #site-nav.open {
+    --row-height: 46px;
+    --row-gap: 3px;
     top: calc(100% + 2px);
     left: auto;
     right: var(--pad);
     width: min(310px, 88vw);
     padding: 10px;
     border-radius: 28px;
-    background-color: color-mix(in srgb, var(--paper) 67%, var(--glass));
-    gap: 3px;
+    background-color: var(--popup);
+    gap: var(--row-gap);
     max-height: calc(100svh - var(--bar) - 15px);
     overflow: auto;
   }
   #site-nav a {
     font-size: 16px;
-    line-height: 46px;
+    line-height: var(--row-height);
     padding-inline: 27px;
   }
   #site-nav a::after {
@@ -601,11 +726,11 @@ footer.foot .scroll svg {
     width: 7px;
     height: 7px;
   }
-  #site-nav a[aria-current] {
-    background: var(--highlight);
-  }
   .navGlow {
-    display: none;
+    inset: 10px 10px auto;
+    width: auto;
+    height: var(--row-height);
+    transform: translateY(calc(var(--row) * (100% + var(--row-gap))));
   }
   .hero {
     padding: 33px 0 37px;

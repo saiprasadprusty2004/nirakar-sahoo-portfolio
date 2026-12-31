@@ -13,6 +13,11 @@ Use Node.js 22.13+ or 24 with npm. From this directory run `npm ci`, then `npm r
 - The location and relocation status are in `app/Header.tsx`. The case, controls and lighting live in `app/scene.ts`. Material textures are generated in `app/finishes.ts`. The display in `app/panel.ts` uses the site's local Geist variable typeface with lighter numerals, tracked captions and separately aligned symbols. The bars are decorative and do not represent a time series.
 - After changing the model or its metrics, run `node render-console.cjs` against a development server to update the four WebP readouts in `public/console`. They serve as the initial image and the interactive fallback for reduced motion or unavailable WebGL.
 - The scroll position and theme drive the landscape in `app/Sunset.tsx` and `app/sky.ts`. Run `node landscape.cjs` to regenerate the cloud and mountain textures if their source changes. With the server running, use `node sky-check.cjs --render` after landscape changes to refresh the day and sunset images for desktop and mobile.
+- The first visit in a tab opens with black silk. Append `?intro=black` or `?intro=1` to replay it. Direct section links and reduced motion skip the opening. `cloth.mjs` renders two deforming Three.js meshes in a short-lived worker. The shader computes fabric normals and moving highlights from the local slope of each fold. `npm run silk` bundles it separately so it can start before React. This runs automatically before `npm run dev` and `npm run build`.
+- Phones, slower laptops and displays covered by the full-size video use a transparent 60 fps render of the same Three.js mesh where supported. This avoids compiling a third WebGL scene during startup. Rebuild both orientations with `node render-silk.cjs` after changing the shader. The renderer uses Chrome and FFmpeg with libvpx-vp9. Set `FFMPEG` if the executable is outside the search path. Use `?intro=live` to prioritise WebGL or `?intro=film` to test video on browsers with transparent VP9 playback.
+- `app/glass.css` defines the theme colors, translucent surfaces and reflections. The edges and highlights are static gradients. Reintroducing a live backdrop blur on the scrolling panels would force the compositor to filter the animated sky repeatedly.
+- The final CSS fallback uses three overlapping pleats on each side when the browser cannot run the mesh or play the video. Append `?intro=ivory` to compare the light CSS version. Run `node silk.cjs` to regenerate fallback textures.
+- The console and sky initially use the stills above. After the opening, `app/stage.ts` starts each live scene in its own worker with OffscreenCanvas. Browsers without support run the same scene directly. Both paths keep the console at its resting resolution throughout a dial turn.
 
 ## Check the site
 
@@ -23,14 +28,20 @@ The checks use Playwright Core with an installed copy of Chrome. Set `PORTFOLIO_
 ```powershell
 $env:PORTFOLIO_URL = 'http://127.0.0.1:3000'
 node check.cjs
+node arrival-check.cjs
+node contrast-check.cjs
 node sky-check.cjs
+node performance.cjs
+node performance.cjs --ivory
 node motion.cjs
 node scroll-check.cjs
 ```
 
 `check.cjs` checks layout, themes, navigation, contact links, download response, key selection and dial interaction. `sky-check.cjs` checks section tracking and navigation highlight alignment across themes. Both save screenshots under `test-results/`. `motion.cjs` samples browser frame intervals during six keypresses, checks that the device stops drawing at rest, and exercises reduced motion and the no-WebGL fallback. Browser timings depend on the test machine and renderer.
 
-Run `scroll-check.cjs` separately against the production build. It scrolls to the bottom and back at desktop and mobile viewport sizes. It checks that scrolling animates the sky without redrawing the instrument and verifies that the resting display retains its resolution. Run performance checks one at a time to avoid competing for GPU time.
+Use the production build for timing checks. `performance.cjs` measures cold loads and frame intervals for both desktop and a simulated 3× pixel density phone with four logical cores and a 4× CPU slowdown. It verifies both workers are active and records console resolution during interaction and scrolling. This measures frame callbacks, not physical screen refreshes. `motion.cjs` and `scroll-check.cjs` exercise the direct WebGL fallback so they can inspect the contexts and draw calls. Run these checks one at a time to avoid competing for GPU time.
+
+`arrival-check.cjs` checks the reveal, repeat visits, deep links, skip behaviour and reduced motion. `contrast-check.cjs` samples the rendered sky and panels under the name, headings and experience section at desktop, tablet and mobile widths.
 
 ## Credits
 

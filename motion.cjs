@@ -15,11 +15,17 @@ const url = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
         deviceScaleFactor: width === 390 ? 2 : 1,
         hasTouch: width === 390,
       });
+      // Exercise the direct WebGL fallback, where the GL context is
+      // inspectable. performance.cjs covers the normal worker path.
+      await page.addInitScript(() => {
+        delete HTMLCanvasElement.prototype.transferControlToOffscreen;
+      });
       await page.goto(url);
+      await page.locator(".arrival").waitFor({ state: "hidden" });
       await page.locator("canvas[data-live=true]").waitFor({ timeout: 10000 });
       await page.waitForTimeout(1000);
       const report = await page.evaluate(async () => {
-        const gl = document.querySelector("canvas").getContext("webgl2");
+        const gl = document.querySelector(".model canvas").getContext("webgl2");
         const initialWidth = gl.drawingBufferWidth;
         const draw = gl.drawElements.bind(gl);
         let calls = 0;
@@ -67,6 +73,16 @@ const url = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
         await new Promise((resolve) => setTimeout(resolve, 700));
         const before = calls;
         await new Promise((resolve) => setTimeout(resolve, 400));
+        const idleDraws = calls - before;
+        // Count whole console frames, independent of the number of meshes.
+        const clear = gl.clear.bind(gl);
+        let themeFrames = 0;
+        gl.clear = (...args) => {
+          themeFrames++;
+          clear(...args);
+        };
+        document.querySelector(".themeToggle").click();
+        await new Promise((resolve) => setTimeout(resolve, 750));
         return {
           intervals: frames.length,
           activeFrames,
@@ -74,7 +90,8 @@ const url = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
           p95Ms: frames[Math.floor(frames.length * 0.95)].toFixed(1),
           over50ms: frames.filter((t) => t > 50).length,
           slowFrames,
-          idleDraws: calls - before,
+          idleDraws,
+          themeFrames,
           initialWidth,
           resizes,
           viewportWidth: gl.getParameter(gl.VIEWPORT)[2],
@@ -84,6 +101,11 @@ const url = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
       console.log(width, report);
       assert(report.activeFrames > 0);
       assert.equal(report.idleDraws, 0);
+      assert.equal(
+        report.themeFrames,
+        1,
+        "One full-size console draw on theme change",
+      );
       assert.equal(report.resizes, 0);
       assert.equal(report.viewportWidth, report.bufferWidth);
       assert.equal(

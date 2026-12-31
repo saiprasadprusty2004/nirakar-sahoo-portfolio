@@ -32,6 +32,7 @@ const url = process.env.PORTFOLIO_URL || "http://127.0.0.1:3217";
         });
       const press = async (target) => (touch ? target.tap() : target.click());
       await page.goto(url, { timeout: 30000 });
+      await page.locator(".arrival").waitFor({ state: "hidden" });
       await page.evaluate(() => document.fonts.ready);
       if (!reduce) await page.locator("canvas[data-live=true]").waitFor();
       else await page.locator(".still").waitFor();

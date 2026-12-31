@@ -1,28 +1,9 @@
 :root {
-  --paper: #f6f6f3;
-  --ink: #1c1d1b;
-  --body: #555651;
-  --muted: #62635f;
-  --line: #d5d6d1;
-  --line-strong: #babbb6;
   --accent: #ff5a1e;
-  --recess: #e6e7e2;
-  --raised: #fff;
-  --grid: #c4c5bf;
-  --bar: clamp(76px, 9.4svh, 92px);
   --pad: max(6.8vw, (100vw - 1280px) / 2);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --paper: #181918;
-  --ink: #f4f5f1;
-  --body: #c0c1bb;
-  --muted: #adb0a9;
-  --line: #393a37;
-  --line-strong: #555650;
-  --recess: #0c0d0c;
-  --raised: #383a37;
-  --grid: #474845;
   color-scheme: dark;
 }
 * {
@@ -30,8 +11,10 @@
 }
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: var(--bar);
   -webkit-text-size-adjust: 100%;
+}
+main section[id] {
+  scroll-margin-top: var(--bar);
 }
 body {
   margin: 0;
@@ -816,7 +799,6 @@ details[open] .expand {
   .themeToggle {
     transition:
       background-color 0.32s,
-      color 0.32s,
       border-color 0.32s;
   }
   @supports (animation-timeline: view()) {

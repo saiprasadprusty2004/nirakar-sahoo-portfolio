@@ -27,6 +27,7 @@ const render = process.argv.includes("--render");
     });
     if (render)
       await page.addInitScript(() => {
+        delete HTMLCanvasElement.prototype.transferControlToOffscreen;
         const ctx = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (type, options) {
           return ctx.call(
@@ -39,6 +40,7 @@ const render = process.argv.includes("--render");
         };
       });
     await page.goto(url, { timeout: 45000 });
+    await page.locator(".arrival").waitFor({ state: "hidden" });
     await page.locator(".landscape[data-ready]").waitFor({ timeout: 14000 });
     await page.locator(".instrument canvas[data-live=true]").waitFor();
     await page.evaluate(() => document.fonts.ready);
@@ -53,10 +55,9 @@ const render = process.argv.includes("--render");
             "light") !== mode
         )
           await page.locator(".themeToggle").click();
-        const steps =
-          mode === "light" && !render
-            ? ["overview", "experience", "expertise", "credentials", "contact"]
-            : ["overview", "contact"];
+        const steps = !render
+          ? ["overview", "experience", "expertise", "credentials", "contact"]
+          : ["overview", "contact"];
         for (const id of steps) {
           await page.evaluate(
             (id) =>
@@ -80,23 +81,48 @@ const render = process.argv.includes("--render");
               Buffer.from(data.split(",")[1], "base64"),
             );
           } else {
-            if (width > 740) {
-              const drift = await page.evaluate(() => {
-                const a = document
-                  .querySelector("nav a[aria-current]")
-                  .getBoundingClientRect();
-                const b = document
-                  .querySelector(".navGlow")
-                  .getBoundingClientRect();
-                return Math.max(
-                  Math.abs(a.left - b.left),
-                  Math.abs(a.right - b.right),
-                );
-              });
-              assert(
-                drift < 2,
-                "Active pill should frame link, drift " + drift,
+            // A locator click auto-scrolls by half the viewport when the
+            // sticky button lies inside the document's scroll padding.
+            const toggle = async () => {
+              const rect = await page.locator(".menu").boundingBox();
+              assert(rect && rect.y >= 0 && rect.y + rect.height < height);
+              const y = await page.evaluate(() => scrollY);
+              await page.mouse.click(
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2,
               );
+              assert.equal(await page.evaluate(() => scrollY), y);
+            };
+            if (width <= 740) {
+              await toggle();
+              await page.locator("nav.open").waitFor({ timeout: 1500 });
+            }
+            const drift = await page.evaluate(() => {
+              const a = document
+                .querySelector("nav a[aria-current]")
+                .getBoundingClientRect();
+              const b = document
+                .querySelector(".navGlow")
+                .getBoundingClientRect();
+              return Math.max(
+                Math.abs(a.left - b.left),
+                Math.abs(a.right - b.right),
+                Math.abs(a.top - b.top),
+                Math.abs(a.bottom - b.bottom),
+              );
+            });
+            assert(drift < 2, "Active pill should frame link, drift " + drift);
+            if (width <= 740) {
+              if (id === "experience") {
+                await page.waitForTimeout(300);
+                await page.screenshot({
+                  path: "test-results/" + width + "-" + mode + "-menu.png",
+                });
+              }
+              await toggle();
+              await page
+                .locator("nav")
+                .waitFor({ state: "hidden", timeout: 1500 });
             }
             assert.equal(
               await page.locator("nav a[aria-current]").getAttribute("href"),

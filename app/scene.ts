@@ -1,7 +1,7 @@
 import * as T from "three";
 import { roundedContour } from "./key-well";
 import { onFrame } from "./timeline";
-import { modestDevice, framePressure } from "./quality";
+import type { View } from "./stage";
 import * as paint from "./panel";
 import { metrics } from "./data";
 import { finishes } from "./finishes";
@@ -236,7 +236,10 @@ function instrument() {
   };
 }
 
-export function keyboard(canvas: HTMLCanvasElement, initial: number) {
+export function keyboard(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  view: View,
+) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -264,12 +267,12 @@ export function keyboard(canvas: HTMLCanvasElement, initial: number) {
     panel,
     finish,
   } = instrument();
-  screen.material.map = readouts[initial];
+  screen.material.map = readouts[view.index];
   const pivot = new T.Group();
   pivot.add(body);
   scene.add(pivot);
 
-  let selected = initial,
+  let selected = view.index,
     angle = 0,
     tilt = 0,
     pan = 0,
@@ -277,52 +280,29 @@ export function keyboard(canvas: HTMLCanvasElement, initial: number) {
   let x = 0,
     z = 0;
   let stop: (() => void) | undefined;
-  const pressure = framePressure();
-  const modest = modestDevice();
-  // Allocate once per layout size. Reallocating the WebGL drawing buffer
-  // during a turn can block the GPU for several frames. Render into its
-  // lower-left corner during motion and let the compositor scale that region.
-  let motionScale = 1;
-  let cssWidth = canvas.clientWidth;
-  let visible = true;
+  let visible = view.visible;
   let pending = false;
-  let settleTimer = 0;
-  let interacting = false;
-  let activeWidth = 0;
-  function size(moving: boolean) {
-    const dpr = window.devicePixelRatio || 1;
-    if (cssWidth <= 0) return;
+  // Keep the original full-resolution buffer throughout the gesture. Only
+  // an actual layout / device-pixel-ratio change can cause a reallocation.
+  function size({ width, dpr, modest }: View) {
+    if (!width) return;
     const density = Math.min(3.75, Math.max(2.65, dpr * 1.35));
-    const full = Math.min(Math.round(cssWidth * density), modest ? 1880 : 2304);
-    const resolution = Math.max(
-      Math.min(dpr, 1.7),
-      Math.min(2.5, Math.max(1.8, dpr)) * motionScale,
-    );
-    const width = moving
-      ? Math.min(Math.round(cssWidth * resolution), 1480, full)
-      : full;
-    if (activeWidth === width && canvas.width === full) return;
-    if (canvas.width !== full || !activeWidth)
+    const full = Math.min(Math.round(width * density), modest ? 1880 : 2304);
+    if (
+      canvas.width !== full ||
+      canvas.height !== Math.round((full * 630) / 800)
+    ) {
       renderer.setSize(full, Math.round((full * 630) / 800), false);
-    activeWidth = width;
-    const height = Math.round((width * 630) / 800);
-    renderer.setViewport(0, 0, width, height);
-    renderer.setScissor(0, 0, width, height);
-    renderer.setScissorTest(width !== full);
-    canvas.style.transform =
-      width === full ? "" : `scale(${full / width}, ${canvas.height / height})`;
+      pending = true;
+    }
   }
 
   let dragPosition: number | null = null;
   const targetAngle = () => (1.5 - (dragPosition ?? selected)) * 1.188;
-  const inDark = () =>
-    Number(document.documentElement.dataset.theme === "dark");
-  let dark = inDark();
-  let night = dark;
-  function light() {
-    dark = inDark();
-    wake();
-  }
+  // The palette changes once. Redrawing the entire high-density console
+  // for a light fade would compete with the sky during a theme switch.
+  let night = Number(view.night);
+  let strike = view.strike;
   function draw(elapsed: number) {
     const dt = elapsed || 1 / 120;
     let moving = false;
@@ -334,7 +314,6 @@ export function keyboard(canvas: HTMLCanvasElement, initial: number) {
     tilt = approach(tilt, z, 9);
     pan = approach(pan, x, 9);
     angle = approach(angle, targetAngle(), dragPosition === null ? 13 : 32);
-    night = approach(night, dark, 10);
     finish.uniforms.view.value.set(pan, tilt);
     finish.uniforms.night.value = night;
     keyLight.position.set(-370 + pan * 150, 710, -340 + tilt * 120);
@@ -374,93 +353,56 @@ export function keyboard(canvas: HTMLCanvasElement, initial: number) {
       k.key.position.y = 39 - 11 * k.depth;
       if (k.hold > 0) moving = true;
     }
-    if (moving && pressure(dt))
-      motionScale = Math.max(0.72, motionScale * 0.85);
-    if (moving) interacting = true;
-    size(interacting);
     renderer.render(scene, camera);
     if (!moving) {
       stop?.();
       stop = undefined;
-      // A short pause between key presses shouldn't cause two expensive
-      // drawing-buffer reallocations. Restore full size once per gesture.
-      if (interacting) {
-        settleTimer = window.setTimeout(() => {
-          settleTimer = 0;
-          interacting = false;
-          wake();
-        }, 180);
-      }
     }
   }
   function wake() {
-    if (settleTimer) {
-      clearTimeout(settleTimer);
-      settleTimer = 0;
-    }
     if (visible) stop ??= onFrame(draw);
     else pending = true;
   }
+  size(view);
+  pending = false;
   angle = targetAngle();
   for (const map of readouts) renderer.initTexture(map);
   draw(0);
-  const observer = new ResizeObserver(([entry]) => {
-    const width = Math.round(entry.contentRect.width);
-    if (width === cssWidth) return;
-    cssWidth = width;
-    wake();
-  });
-  observer.observe(canvas);
-  // The browser composites the exit tilt from the last sharp frame. Never
-  // run a second WebGL scene just to move that layer while scrolling.
-  const viewport = new IntersectionObserver(
-    ([entry]) => {
-      if (visible === entry.isIntersecting) return;
-      visible = entry.isIntersecting;
+  return {
+    update(next: View) {
+      size(next);
+      visible = next.visible;
       if (!visible) {
-        pending = !!stop || !!tilt || !!pan || hover !== -1;
+        pending ||= !!stop || !!tilt || !!pan || hover !== -1;
         stop?.();
         stop = undefined;
         x = z = 0;
         hover = -1;
         return;
       }
-      if (pending) {
-        pending = false;
-        wake();
-      }
-    },
-    { rootMargin: "80px" },
-  );
-  viewport.observe(canvas);
-  const theme = new MutationObserver(light);
-  theme.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
-  return {
-    turn(position: number | null) {
-      dragPosition = position;
-      wake();
-    },
-    select(index: number, key: number) {
-      selected = index;
-      if (keys[key]) keys[key].hold = 0.105;
-      wake();
-    },
-    point(horizontal: number, vertical: number, index: number) {
-      x = horizontal;
-      z = vertical;
-      hover = index;
+      const changed =
+        pending ||
+        selected !== next.index ||
+        night !== Number(next.night) ||
+        x !== next.x ||
+        z !== next.z ||
+        hover !== next.hover ||
+        strike !== next.strike ||
+        dragPosition !== next.turn;
+      if (!changed) return;
+      pending = false;
+      selected = next.index;
+      night = Number(next.night);
+      x = next.x;
+      z = next.z;
+      hover = next.hover;
+      dragPosition = next.turn;
+      if (strike !== next.strike && keys[next.key]) keys[next.key].hold = 0.105;
+      strike = next.strike;
       wake();
     },
     dispose() {
-      clearTimeout(settleTimer);
-      theme.disconnect();
-      canvas.style.transform = "";
-      viewport.disconnect();
       stop?.();
-      observer.disconnect();
       const textures = new Set(readouts);
       body.traverse((node) => {
         if (node instanceof T.Mesh) {

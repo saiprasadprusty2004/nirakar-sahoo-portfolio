@@ -2,6 +2,9 @@
   "name": "nirakar-sahoo-portfolio",
   "private": true,
   "scripts": {
+    "silk": "esbuild cloth.mjs --bundle --minify --legal-comments=inline --outfile=public/silk.js",
+    "predev": "npm run silk",
+    "prebuild": "npm run silk",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
@@ -20,6 +23,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/three": "0.185.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "^16.2.2",
     "playwright-core": "^1",

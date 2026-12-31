@@ -16,9 +16,16 @@ export function modestDevice() {
 
 export function framePressure() {
   let fast = 0,
-    debt = 0;
+    debt = 0,
+    cooldown = 0;
   return (seconds: number) => {
     if (seconds <= 0 || seconds > 0.1) return false;
+    // Back off during a burst of missed frames. Always retest at full
+    // speed so a busy theme switch cannot slow down the rest of the visit.
+    if (cooldown > 0) {
+      cooldown -= seconds;
+      return true;
+    }
     if (seconds < 0.011) fast = Math.min(12, fast + 1);
     // A single cold frame, focus change or resize shouldn't lower quality.
     const budget = fast >= 10 ? 0.012 : 0.021;
@@ -26,6 +33,7 @@ export function framePressure() {
     if (debt < 12) return false;
     debt = 0;
     fast = 0;
+    cooldown = 0.6;
     return true;
   };
 }

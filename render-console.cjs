@@ -19,6 +19,7 @@ const fs = require("node:fs");
       if (msg.type() === "error") console.error(msg.text().slice(0, 400));
     });
     await page.addInitScript(() => {
+      delete HTMLCanvasElement.prototype.transferControlToOffscreen;
       const ctx = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, options) {
         return ctx.call(
@@ -32,6 +33,7 @@ const fs = require("node:fs");
     });
     const canvas = page.locator("canvas[data-live=true]");
     await page.goto(process.env.PORTFOLIO_URL || "http://127.0.0.1:3217/");
+    await page.locator(".arrival").waitFor({ state: "hidden" });
     await canvas.waitFor({ timeout: 20000 });
     await page.evaluate(() => document.fonts.ready);
     for (let i = 0; i < 4; i++) {
